@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${book.title} + ' - Online Bookstore'">Book Details</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background-color: #f4f4f4;
+        }
+        
+        .navbar {
+            background-color: #2c3e50;
+            color: white;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .navbar h1 {
+            font-size: 1.5rem;
+        }
+        
+        .navbar nav a {
+            color: white;
+            text-decoration: none;
+            margin-left: 1.5rem;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            transition: background-color 0.3s;
+        }
+        
+        .navbar nav a:hover {
+            background-color: #34495e;
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 2rem auto;
+            padding: 0 2rem;
+        }
+        
+        .book-detail {
+            background: white;
+            border-radius: 8px;
+            padding: 2rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 2rem;
+        }
+        
+        .book-image img {
+            width: 100%;
+            border-radius: 8px;
+        }
+        
+        .book-content h1 {
+            color: #2c3e50;
+            margin-bottom: 1rem;
+        }
+        
+        .book-content .author {
+            color: #7f8c8d;
+            font-size: 1.2rem;
+            margin-bottom: 1rem;
+        }
+        
+        .book-content .price {
+            font-size: 2rem;
+            color: #27ae60;
+            font-weight: bold;
+            margin: 1rem 0;
+        }
+        
+        .book-content .isbn {
+            color: #95a5a6;
+            margin-bottom: 0.5rem;
+        }
+        
+        .book-content .category {
+            display: inline-block;
+            background-color: #667eea;
+            color: white;
+            padding: 0.3rem 1rem;
+            border-radius: 15px;
+            margin-bottom: 1rem;
+        }
+        
+        .book-content .stock {
+            color: #27ae60;
+            font-weight: bold;
+            margin-bottom: 1rem;
+        }
+        
+        .book-content .description {
+            margin: 1.5rem 0;
+            line-height: 1.8;
+        }
+        
+        .quantity-selector {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin: 1.5rem 0;
+        }
+        
+        .quantity-selector button {
+            width: 40px;
+            height: 40px;
+            border: 1px solid #ddd;
+            background-color: white;
+            cursor: pointer;
+            font-size: 1.2rem;
+            border-radius: 4px;
+        }
+        
+        .quantity-selector button:hover {
+            background-color: #f0f0f0;
+        }
+        
+        .quantity-selector input {
+            width: 60px;
+            text-align: center;
+            padding: 0.5rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+        
+        .btn {
+            display: inline-block;
+            padding: 1rem 2rem;
+            background-color: #667eea;
+            color: white;
+            text-decoration: none;
+            border-radius: 4px;
+            border: none;
+            cursor: pointer;
+            font-size: 1.1rem;
+            transition: background-color 0.3s;
+        }
+        
+        .btn:hover {
+            background-color: #5568d3;
+        }
+        
+        .btn-back {
+            background-color: #95a5a6;
+            margin-left: 1rem;
+        }
+        
+        .btn-back:hover {
+            background-color: #7f8c8d;
+        }
+        
+        .cart-badge {
+            background-color: #e74c3c;
+            color: white;
+            border-radius: 50%;
+            padding: 0.2rem 0.5rem;
+            font-size: 0.8rem;
+            margin-left: 0.3rem;
+        }
+        
+        footer {
+            background-color: #2c3e50;
+            color: white;
+            text-align: center;
+            padding: 2rem;
+            margin-top: 3rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <h1>📚 Online Bookstore</h1>
+        <nav>
+            <a href="/">Home</a>
+            <a href="/books">Browse Books</a>
+            <a href="/cart">Cart <span class="cart-badge" id="cartCount">0</span></a>
+            <a href="/orders">My Orders</a>
+            <a href="/login" id="loginLink">Login</a>
+            <a href="#" id="logoutLink" class="visually-hidden">Logout</a>
+        </nav>
+    </div>
+    
+    <div class="container">
+        <div class="book-detail">
+            <div class="book-image">
+                <img th:src="${book.imageUrl}" th:alt="${book.title} + ' book cover'" alt="Book cover">
+            </div>
+            <div class="book-content">
+                <h1 th:text="${book.title}">Book Title</h1>
+                <p class="author" th:text="'by ' + ${book.author}">Author</p>
+                <span class="category" th:text="${book.category}">Category</span>
+                <p class="price" th:text="'₹' + ${#numbers.formatDecimal(book.price, 1, 2)}">₹0.00</p>
+                <p class="isbn" th:text="'ISBN: ' + ${book.isbn}">ISBN</p>
+                <p class="stock" th:text="${book.stockQuantity} + ' copies available'">Stock</p>
+                
+                <div class="description">
+                    <h3>Description</h3>
+                    <p th:text="${book.description}">Book description goes here...</p>
+                </div>
+                
+                <div class="quantity-selector">
+                    <label for="quantity">Quantity:</label>
+                    <button type="button" onclick="decreaseQuantity()">-</button>
+                    <input type="number" id="quantity" value="1" min="1" th:max="${book.stockQuantity}" aria-label="Quantity">
+                    <button type="button" onclick="increaseQuantity()">+</button>
+                </div>
+                
+                <div>
+                    <button class="btn" 
+                            th:data-book-id="${book.id}"
+                            th:data-book-title="${book.title}"
+                            th:data-book-price="${book.price}"
+                            th:onclick="'addToCart(this.getAttribute(\'data-book-id\'), this.getAttribute(\'data-book-title\'), this.getAttribute(\'data-book-price\'))'">
+                        Add to Cart
+                    </button>
+                    <a href="/books" class="btn btn-back">Back to Books</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <footer>
+        <p>&copy; 2025 Online Bookstore. All rights reserved.</p>
+    </footer>
+    
+    <script th:inline="javascript">
+        let currentUser = JSON.parse(localStorage.getItem('currentUser')) || { id: 1, username: 'guest' };
+        const maxStock = /*[[${book.stockQuantity}]]*/ 10;
+        
+        function updateCartCount() {
+            if (!currentUser || !currentUser.id) {
+                console.log('No user logged in, using guest');
+                document.getElementById('cartCount').textContent = 0;
+                return;
+            }
+            fetch(`/api/cart/${currentUser.id}/total`)
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('cartCount').textContent = data.itemCount || 0;
+                })
+                .catch(err => console.error('Error updating cart count:', err));
+        }
+        
+        function increaseQuantity() {
+            const input = document.getElementById('quantity');
+            const currentValue = parseInt(input.value);
+            if (currentValue < maxStock) {
+                input.value = currentValue + 1;
+            }
+        }
+        
+        function decreaseQuantity() {
+            const input = document.getElementById('quantity');
+            const currentValue = parseInt(input.value);
+            if (currentValue > 1) {
+                input.value = currentValue - 1;
+            }
+        }
+        
+        function addToCart(bookId, title, price) {
+            if (!currentUser || !currentUser.id) {
+                alert('Please login to add items to cart');
+                window.location.href = '/login';
+                return;
+            }
+            
+            const quantity = parseInt(document.getElementById('quantity').value);
+            
+            const cartItem = {
+                bookId: bookId,
+                bookTitle: title,
+                price: price,
+                quantity: quantity
+            };
+            
+            fetch(`/api/cart/${currentUser.id}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(cartItem)
+            })
+            .then(response => response.text())
+            .then(data => {
+                alert(`${quantity} book(s) added to cart!`);
+                updateCartCount();
+            })
+            .catch(err => {
+                console.error('Error adding to cart:', err);
+                alert('Failed to add to cart');
+            });
+        }
+        
+        // Toggle Login/Logout visibility and handle logout
+        (function() {
+            const loginLink = document.getElementById('loginLink');
+            const logoutLink = document.getElementById('logoutLink');
+            const user = (typeof currentUser !== 'undefined' && currentUser) ? currentUser : JSON.parse(localStorage.getItem('currentUser'));
+            if (user && user.id) {
+                if (loginLink) loginLink.classList.add('visually-hidden');
+                if (logoutLink) logoutLink.classList.remove('visually-hidden');
+            } else {
+                if (loginLink) loginLink.classList.remove('visually-hidden');
+                if (logoutLink) logoutLink.classList.add('visually-hidden');
+            }
+            if (logoutLink) {
+                logoutLink.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    localStorage.removeItem('currentUser');
+                    const cartCountEl = document.getElementById('cartCount');
+                    if (cartCountEl) cartCountEl.textContent = '0';
+                    window.location.href = '/login';
+                });
+            }
+        })();
+
+        updateCartCount();
+    </script>
+</body>
+</html>

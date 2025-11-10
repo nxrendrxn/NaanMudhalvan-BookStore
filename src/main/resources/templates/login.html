@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Online Bookstore</title>
+    <link rel="stylesheet" th:href="@{/css/main.css}" href="/css/main.css">
+</head>
+<body>
+    <div class="navbar">
+        <h1><span>📚</span> Online Bookstore</h1>
+        <nav>
+            <a href="/">Home</a>
+            <a href="/books">Browse Books</a>
+            <a href="/cart">Cart <span class="cart-badge" id="cartCount">0</span></a>
+            <a href="/orders">My Orders</a>
+            <a href="/login" id="loginLink">Login</a>
+        </nav>
+    </div>
+    
+    <main>
+        <div class="container">
+            <div class="login-container">
+                <h2>Login to Your Account</h2>
+                
+                <div class="demo-credentials">
+                    <h4>Demo Credentials:</h4>
+                    <p><strong>Admin:</strong> admin / admin123</p>
+                    <p><strong>User:</strong> john / pass123</p>
+                </div>
+                
+                <div id="errorMessage" class="error-message message-hidden"></div>
+                <div id="successMessage" class="success-message message-hidden"></div>
+                
+                <form id="loginForm">
+                    <div class="form-group">
+                        <label for="username">Username</label>
+                        <input type="text" id="username" name="username" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="password">Password</label>
+                        <input type="password" id="password" name="password" required>
+                    </div>
+                    
+                    <button type="submit" class="btn">Login</button>
+                </form>
+                
+                <div class="login-footer">
+                    <p>Don't have an account? <a href="#" onclick="showRegister(); return false;">Register here</a></p>
+                </div>
+            </div>
+        </div>
+    </main>
+    
+    <script>
+        function updateCartCount() {
+            const currentUser = JSON.parse(localStorage.getItem('currentUser')) || { id: 1, username: 'guest' };
+            if (!currentUser || !currentUser.id) {
+                console.log('No user logged in, using guest');
+                document.getElementById('cartCount').textContent = 0;
+                return;
+            }
+            fetch(`/api/cart/${currentUser.id}/total`)
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('cartCount').textContent = data.itemCount || 0;
+                })
+                .catch(err => console.error('Error updating cart count:', err));
+        }
+        
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            
+            fetch('/api/users/login', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ username, password })
+            })
+            .then(response => {
+                if (response.ok) {
+                    return response.json();
+                } else {
+                    throw new Error('Invalid credentials');
+                }
+            })
+            .then(user => {
+                localStorage.setItem('currentUser', JSON.stringify(user));
+                
+                const successMsg = document.getElementById('successMessage');
+                successMsg.textContent = 'Login successful! Redirecting...';
+                successMsg.classList.remove('message-hidden');
+                successMsg.classList.add('message-visible');
+                
+                // Redirect immediately
+                setTimeout(() => {
+                    if (user && user.role === 'ADMIN') {
+                        window.location.href = '/admin';
+                    } else {
+                        window.location.href = '/';
+                    }
+                }, 500);
+            })
+            .catch(err => {
+                console.error('Login error:', err);
+                const errorMsg = document.getElementById('errorMessage');
+                errorMsg.textContent = 'Invalid username or password';
+                errorMsg.classList.remove('message-hidden');
+                errorMsg.classList.add('message-visible');
+                
+                setTimeout(() => {
+                    errorMsg.classList.remove('message-visible');
+                    errorMsg.classList.add('message-hidden');
+                }, 3000);
+            });
+        });
+        
+        function showRegister() {
+            const username = prompt('Enter username:');
+            if (!username) return;
+            
+            const password = prompt('Enter password:');
+            if (!password) return;
+            
+            const email = prompt('Enter email:');
+            if (!email) return;
+            
+            const fullName = prompt('Enter full name:');
+            if (!fullName) return;
+            
+            const user = {
+                username: username,
+                password: password,
+                email: email,
+                fullName: fullName
+            };
+            
+            fetch('/api/users/register', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(user)
+            })
+            .then(response => {
+                if (response.ok) {
+                    return response.json();
+                } else {
+                    throw new Error('Registration failed');
+                }
+            })
+            .then(data => {
+                alert('Registration successful! You can now login.');
+            })
+            .catch(err => {
+                alert('Registration failed. Username may already exist.');
+            });
+        }
+        
+        // Toggle Login/Logout visibility and handle logout
+        (function() {
+            const loginLink = document.getElementById('loginLink');
+            const logoutLink = document.getElementById('logoutLink');
+            const user = JSON.parse(localStorage.getItem('currentUser'));
+            // On login page, always show Login and never show Logout
+            if (loginLink) loginLink.classList.remove('visually-hidden');
+        })();
+
+        updateCartCount();
+    </script>
+</body>
+</html>

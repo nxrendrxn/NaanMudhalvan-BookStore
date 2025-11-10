@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shopping Cart - Online Bookstore</title>
+    <link rel="stylesheet" th:href="@{/css/main.css}" href="/css/main.css">
+</head>
+<body>
+    <div class="navbar">
+        <h1><span>📚</span> Online Bookstore</h1>
+        <nav>
+            <a href="/">Home</a>
+            <a href="/books">Browse Books</a>
+            <a href="/cart">Cart <span class="cart-badge" id="cartCount">0</span></a>
+            <a href="/orders">My Orders</a>
+            <a href="/login" id="loginLink">Login</a>
+            <a href="#" id="logoutLink" class="visually-hidden">Logout</a>
+        </nav>
+    </div>
+    <main>
+        <div class="container">
+            <h1 class="page-title">Shopping Cart</h1>
+            <div class="cart-container">
+                <div id="cartItems">
+                    <!-- Cart items will be loaded here -->
+                </div>
+                <div class="empty-cart empty-cart-hidden" id="emptyCart">
+                    <h2>Your cart is empty</h2>
+                    <p>Start shopping to add items to your cart!</p>
+                    <a href="/books" class="btn btn-spacing">Browse Books</a>
+                </div>
+                <div class="cart-summary cart-summary-hidden" id="cartSummary">
+                    <p class="total">Total: ₹<span id="totalAmount">0.00</span></p>
+                    <a href="/books" class="btn btn-secondary">Continue Shopping</a>
+                    <a href="/checkout" class="btn">Proceed to Checkout</a>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2025 Online Bookstore. All rights reserved.</p>
+    </footer>
+    
+    <script>
+        let currentUser = JSON.parse(localStorage.getItem('currentUser')) || { id: 1, username: 'guest' };
+        
+        function loadCart() {
+            fetch(`/api/cart/${currentUser.id}`)
+                .then(response => response.json())
+                .then(cartItems => {
+                    if (cartItems.length === 0) {
+                        document.getElementById('emptyCart').style.display = 'block';
+                        document.getElementById('cartSummary').style.display = 'none';
+                    } else {
+                        displayCart(cartItems);
+                    }
+                })
+                .catch(err => console.error('Error loading cart:', err));
+        }
+        
+        function displayCart(cartItems) {
+            const cartItemsDiv = document.getElementById('cartItems');
+            cartItemsDiv.innerHTML = '';
+            
+            // Header
+            const header = document.createElement('div');
+            header.className = 'cart-item';
+            header.style.fontWeight = 'bold';
+            header.style.backgroundColor = '#f8f9fa';
+            header.innerHTML = `
+                <div>Book</div>
+                <div>Price</div>
+                <div>Quantity</div>
+                <div>Subtotal</div>
+                <div></div>
+            `;
+            cartItemsDiv.appendChild(header);
+            
+            let total = 0;
+            
+            cartItems.forEach(item => {
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'cart-item';
+                
+                const subtotal = item.price * item.quantity;
+                total += subtotal;
+                
+                itemDiv.innerHTML = `
+                    <div class="item-title">${item.bookTitle}</div>
+                    <div>₹${item.price.toFixed(2)}</div>
+                    <div class="quantity-control">
+                        <button type="button" onclick="updateQuantity(${item.bookId}, ${item.quantity - 1})">-</button>
+                        <input type="number" value="${item.quantity}" min="1" readonly aria-label="Quantity for ${item.bookTitle}">
+                        <button type="button" onclick="updateQuantity(${item.bookId}, ${item.quantity + 1})">+</button>
+                    </div>
+                    <div>₹${subtotal.toFixed(2)}</div>
+                    <div>
+                        <button class="remove-btn" onclick="removeItem(${item.bookId})">Remove</button>
+                    </div>
+                `;
+                
+                cartItemsDiv.appendChild(itemDiv);
+            });
+            
+            document.getElementById('totalAmount').textContent = total.toFixed(2);
+            document.getElementById('emptyCart').style.display = 'none';
+            document.getElementById('cartSummary').style.display = 'block';
+            updateCartCount();
+        }
+        
+        function updateQuantity(bookId, newQuantity) {
+            if (newQuantity < 1) return;
+            
+            fetch(`/api/cart/${currentUser.id}/${bookId}?quantity=${newQuantity}`, {
+                method: 'PUT'
+            })
+            .then(response => response.text())
+            .then(() => {
+                loadCart();
+            })
+            .catch(err => console.error('Error updating quantity:', err));
+        }
+        
+        function removeItem(bookId) {
+            if (confirm('Remove this item from cart?')) {
+                fetch(`/api/cart/${currentUser.id}/${bookId}`, {
+                    method: 'DELETE'
+                })
+                .then(response => response.text())
+                .then(() => {
+                    loadCart();
+                })
+                .catch(err => console.error('Error removing item:', err));
+            }
+        }
+        
+        function updateCartCount() {
+            if (!currentUser || !currentUser.id) {
+                console.log('No user logged in');
+                return;
+            }
+            fetch(`/api/cart/${currentUser.id}/total`)
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('cartCount').textContent = data.itemCount || 0;
+                })
+                .catch(err => console.error('Error updating cart count:', err));
+        }
+        
+        // Toggle Login/Logout visibility and handle logout
+        (function() {
+            const loginLink = document.getElementById('loginLink');
+            const logoutLink = document.getElementById('logoutLink');
+            const user = (typeof currentUser !== 'undefined' && currentUser) ? currentUser : JSON.parse(localStorage.getItem('currentUser'));
+            if (user && user.id) {
+                if (loginLink) loginLink.classList.add('visually-hidden');
+                if (logoutLink) logoutLink.classList.remove('visually-hidden');
+            } else {
+                if (loginLink) loginLink.classList.remove('visually-hidden');
+                if (logoutLink) logoutLink.classList.add('visually-hidden');
+            }
+            if (logoutLink) {
+                logoutLink.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    localStorage.removeItem('currentUser');
+                    const cartCountEl = document.getElementById('cartCount');
+                    if (cartCountEl) cartCountEl.textContent = '0';
+                    window.location.href = '/login';
+                });
+            }
+        })();
+
+        loadCart();
+    </script>
+</body>
+</html>

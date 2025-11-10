@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Online Bookstore - Home</title>
+    <link rel="stylesheet" th:href="@{/css/main.css}" href="/css/main.css">
+</head>
+<body>
+    <div class="navbar">
+        <h1><span>📚</span> Online Bookstore</h1>
+        <nav>
+            <a href="/">Home</a>
+            <a href="/books">Browse Books</a>
+            <a href="/cart">Cart <span class="cart-badge" id="cartCount">0</span></a>
+            <a href="/orders">My Orders</a>
+            <a href="/login" id="loginLink">Login</a>
+            <a href="#" id="logoutLink" class="visually-hidden">Logout</a>
+        </nav>
+    </div>
+    <main>
+        <div class="hero">
+            <h2>Welcome to Our Online Bookstore</h2>
+            <p>Discover your next favorite book from our extensive collection</p>
+            <form class="search-bar" action="/books" method="get">
+                <label for="search-input" class="visually-hidden">Search for books</label>
+                <input type="text" id="search-input" name="search" placeholder="Search for books, authors...">
+                <button type="submit">Search</button>
+            </form>
+        </div>
+
+        <div class="container">
+            <h2 class="section-title">Browse by Category</h2>
+            <div class="categories">
+                <a href="/books" class="category-btn">All Books</a>
+                <a th:each="category : ${categories}"
+                   th:href="@{/books(category=${category})}"
+                   th:text="${category}"
+                   class="category-btn"></a>
+            </div>
+
+            <h2 class="section-title-spaced">Featured Books</h2>
+            <div class="books-grid">
+                <div th:each="book : ${books}" class="book-card">
+                    <img th:src="${book.imageUrl}" th:alt="${book.title} + ' book cover'" alt="Book cover">
+                    <div class="book-info">
+                        <h3 th:text="${book.title}">Book Title</h3>
+                        <p class="author" th:text="'by ' + ${book.author}">Author</p>
+                        <p class="price" th:text="'₹' + ${#numbers.formatDecimal(book.price, 1, 2)}">₹0.00</p>
+                        <p class="stock" th:text="${book.stockQuantity} + ' in stock'">Stock</p>
+                        <button class="btn"
+                                th:data-book-id="${book.id}"
+                                th:data-book-title="${book.title}"
+                                th:data-book-price="${book.price}"
+                                th:onclick="'addToCart(this.getAttribute(\'data-book-id\'), this.getAttribute(\'data-book-title\'), this.getAttribute(\'data-book-price\'))'">
+                            Add to Cart
+                        </button>
+                        <a th:href="@{/book/{id}(id=${book.id})}" class="btn btn-secondary btn-spacing">View Details</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2025 Online Bookstore. All rights reserved.</p>
+    </footer>
+    
+    <script>
+        let currentUser = JSON.parse(localStorage.getItem('currentUser')) || { id: 1, username: 'guest' };
+        
+        function updateCartCount() {
+            if (!currentUser || !currentUser.id) {
+                console.log('No user logged in, using guest');
+                document.getElementById('cartCount').textContent = 0;
+                return;
+            }
+            fetch(`/api/cart/${currentUser.id}/total`)
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('cartCount').textContent = data.itemCount || 0;
+                })
+                .catch(err => console.error('Error updating cart count:', err));
+        }
+        
+        function addToCart(bookId, title, price) {
+            if (!currentUser || !currentUser.id) {
+                alert('Please login to add items to cart');
+                window.location.href = '/login';
+                return;
+            }
+            
+            const cartItem = {
+                bookId: bookId,
+                bookTitle: title,
+                price: price,
+                quantity: 1
+            };
+            
+            fetch(`/api/cart/${currentUser.id}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(cartItem)
+            })
+            .then(response => response.text())
+            .then(data => {
+                alert('Book added to cart!');
+                updateCartCount();
+            })
+            .catch(err => {
+                console.error('Error adding to cart:', err);
+                alert('Failed to add to cart');
+            });
+        }
+        
+        // Toggle Login/Logout visibility and handle logout
+        (function() {
+            const loginLink = document.getElementById('loginLink');
+            const logoutLink = document.getElementById('logoutLink');
+            const user = (typeof currentUser !== 'undefined' && currentUser) ? currentUser : JSON.parse(localStorage.getItem('currentUser'));
+            if (user && user.id) {
+                if (loginLink) loginLink.classList.add('visually-hidden');
+                if (logoutLink) logoutLink.classList.remove('visually-hidden');
+            } else {
+                if (loginLink) loginLink.classList.remove('visually-hidden');
+                if (logoutLink) logoutLink.classList.add('visually-hidden');
+            }
+            if (logoutLink) {
+                logoutLink.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    localStorage.removeItem('currentUser');
+                    const cartCountEl = document.getElementById('cartCount');
+                    if (cartCountEl) cartCountEl.textContent = '0';
+                    window.location.href = '/login';
+                });
+            }
+        })();
+
+        updateCartCount();
+    </script>
+</body>
+</html>
